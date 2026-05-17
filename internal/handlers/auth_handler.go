@@ -2,30 +2,20 @@ package handlers
 
 import (
 	"errors"
-	"regexp"
 
 	"golang_twitter/internal/services"
+	"golang_twitter/internal/validation"
 
 	"github.com/gin-gonic/gin"
 )
 
 type AuthHandler struct {
-	authService    *services.AuthService
-	lowercaseRegex *regexp.Regexp
-	uppercaseRegex *regexp.Regexp
-	numberRegex    *regexp.Regexp
-	symbolRegex    *regexp.Regexp
-	emailRegex     *regexp.Regexp
+	authService *services.AuthService
 }
 
 func NewAuthHandler(authService *services.AuthService) *AuthHandler {
 	return &AuthHandler{
-		authService:    authService,
-		lowercaseRegex: regexp.MustCompile(`[a-z]`),
-		uppercaseRegex: regexp.MustCompile(`[A-Z]`),
-		numberRegex:    regexp.MustCompile(`[0-9]`),
-		symbolRegex:    regexp.MustCompile(`[!?_-]`),
-		emailRegex:     regexp.MustCompile(`^[^\s@]+@[^\s@]+\.[^\s@]+$`),
+		authService: authService,
 	}
 }
 
@@ -37,70 +27,9 @@ func (h *AuthHandler) Signup(ctx *gin.Context) {
 		})
 		return
 	}
-	if input.Email == "" {
-		ctx.JSON(
-			400,
-			gin.H{
-				"error": "email is required",
-			},
-		)
-		return
-	}
-
-	if input.Password == "" {
-		ctx.JSON(
-			400,
-			gin.H{
-				"error": "password is required",
-			},
-		)
-		return
-	}
-
-	if len(input.Password) < 8 {
-		ctx.JSON(
-			400,
-			gin.H{
-				"error": "password must be at least 8 characters",
-			},
-		)
-		return
-	}
-
-	if !h.emailRegex.MatchString(input.Email) {
-		ctx.JSON(
-			400,
-			gin.H{
-				"error": "invalid email format",
-			},
-		)
-		return
-	}
-
-	if !h.lowercaseRegex.MatchString(input.Password) {
+	if err := validation.ValidateSignup(input.Email, input.Password); err != nil {
 		ctx.JSON(400, gin.H{
-			"error": "password must contain at least one lowercase letter",
-		})
-		return
-	}
-
-	if !h.uppercaseRegex.MatchString(input.Password) {
-		ctx.JSON(400, gin.H{
-			"error": "password must contain at least one uppercase letter",
-		})
-		return
-	}
-
-	if !h.numberRegex.MatchString(input.Password) {
-		ctx.JSON(400, gin.H{
-			"error": "password must contain at least one number",
-		})
-		return
-	}
-
-	if !h.symbolRegex.MatchString(input.Password) {
-		ctx.JSON(400, gin.H{
-			"error": "password must contain at least one symbol: ! ? - _",
+			"error": err.Error(),
 		})
 		return
 	}
