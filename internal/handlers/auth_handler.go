@@ -1,20 +1,16 @@
 package handlers
 
 import (
-	"context"
 	"errors"
 	"regexp"
 
-	"golang_twitter/internal/repository"
+	"golang_twitter/internal/services"
 
 	"github.com/gin-gonic/gin"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
-	"golang.org/x/crypto/bcrypt"
 )
 
 type AuthHandler struct {
-	userRepository *repository.UserRepository
+	authService    *services.AuthService
 	lowercaseRegex *regexp.Regexp
 	uppercaseRegex *regexp.Regexp
 	numberRegex    *regexp.Regexp
@@ -22,9 +18,9 @@ type AuthHandler struct {
 	emailRegex     *regexp.Regexp
 }
 
-func NewAuthHandler(conn *pgx.Conn) *AuthHandler {
+func NewAuthHandler(authService *services.AuthService) *AuthHandler {
 	return &AuthHandler{
-		userRepository: repository.NewUserRepository(conn),
+		authService:    authService,
 		lowercaseRegex: regexp.MustCompile(`[a-z]`),
 		uppercaseRegex: regexp.MustCompile(`[A-Z]`),
 		numberRegex:    regexp.MustCompile(`[0-9]`),
@@ -109,48 +105,30 @@ func (h *AuthHandler) Signup(ctx *gin.Context) {
 		return
 	}
 
-	_, err := h.userRepository.FindIDByEmail(context.Background(), input.Email)
+	err := h.authService.Signup(ctx.Request.Context(), input.Email, input.Password)
 
-	if err == nil {
+	if errors.Is(err, services.ErrEmailAlreadyExists) {
 		ctx.JSON(400, gin.H{
 			"error": "email already exists",
 		})
 		return
 	}
 
-	if err != pgx.ErrNoRows {
+	if errors.Is(err, services.ErrEmailCheckFailed) {
 		ctx.JSON(500, gin.H{
 			"error": "failed to check email",
 		})
 		return
 	}
 
-	hashedPassword, err := bcrypt.GenerateFromPassword(
-		[]byte(input.Password),
-		bcrypt.DefaultCost,
-	)
-
-	if err != nil {
-		ctx.JSON(
-			500,
-			gin.H{
-				"error": "failed to hash password",
-			},
-		)
-
+	if errors.Is(err, services.ErrPasswordHashFailed) {
+		ctx.JSON(500, gin.H{
+			"error": "failed to hash password",
+		})
 		return
 	}
-	err = h.userRepository.Create(context.Background(), input.Email, string(hashedPassword))
 
 	if err != nil {
-		var pgErr *pgconn.PgError
-		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
-			ctx.JSON(400, gin.H{
-				"error": "email already exists",
-			})
-			return
-		}
-
 		ctx.JSON(500, gin.H{
 			"error": "failed to create user",
 		})
@@ -189,9 +167,9 @@ func (h *AuthHandler) Login(ctx *gin.Context) {
 		return
 	}
 
-	hashedPassword, err := h.userRepository.FindPasswordByEmail(context.Background(), input.Email)
+	err := h.authService.Login(ctx.Request.Context(), input.Email, input.Password)
 
-	if err == pgx.ErrNoRows {
+	if errors.Is(err, services.ErrInvalidEmailOrPassword) {
 		ctx.JSON(401, gin.H{
 			"error": "invalid email or password",
 		})
@@ -201,16 +179,6 @@ func (h *AuthHandler) Login(ctx *gin.Context) {
 	if err != nil {
 		ctx.JSON(500, gin.H{
 			"error": "failed to login",
-		})
-		return
-	}
-
-	if err := bcrypt.CompareHashAndPassword(
-		[]byte(hashedPassword),
-		[]byte(input.Password),
-	); err != nil {
-		ctx.JSON(401, gin.H{
-			"error": "invalid email or password",
 		})
 		return
 	}
