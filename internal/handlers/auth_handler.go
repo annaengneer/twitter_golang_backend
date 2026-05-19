@@ -5,6 +5,8 @@ import (
 	"errors"
 	"regexp"
 
+	"golang_twitter/internal/repository"
+
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -12,7 +14,7 @@ import (
 )
 
 type AuthHandler struct {
-	conn           *pgx.Conn
+	userRepository *repository.UserRepository
 	lowercaseRegex *regexp.Regexp
 	uppercaseRegex *regexp.Regexp
 	numberRegex    *regexp.Regexp
@@ -22,7 +24,7 @@ type AuthHandler struct {
 
 func NewAuthHandler(conn *pgx.Conn) *AuthHandler {
 	return &AuthHandler{
-		conn:           conn,
+		userRepository: repository.NewUserRepository(conn),
 		lowercaseRegex: regexp.MustCompile(`[a-z]`),
 		uppercaseRegex: regexp.MustCompile(`[A-Z]`),
 		numberRegex:    regexp.MustCompile(`[0-9]`),
@@ -107,9 +109,7 @@ func (h *AuthHandler) Signup(ctx *gin.Context) {
 		return
 	}
 
-	var existingUserID int
-
-	err := h.conn.QueryRow(context.Background(), "SELECT id FROM users WHERE email = $1", input.Email).Scan(&existingUserID)
+	_, err := h.userRepository.FindIDByEmail(context.Background(), input.Email)
 
 	if err == nil {
 		ctx.JSON(400, gin.H{
@@ -140,12 +140,7 @@ func (h *AuthHandler) Signup(ctx *gin.Context) {
 
 		return
 	}
-	_, err = h.conn.Exec(
-		context.Background(),
-		"INSERT INTO users (email, password) VALUES ($1, $2)",
-		input.Email,
-		string(hashedPassword),
-	)
+	err = h.userRepository.Create(context.Background(), input.Email, string(hashedPassword))
 
 	if err != nil {
 		var pgErr *pgconn.PgError
@@ -194,12 +189,7 @@ func (h *AuthHandler) Login(ctx *gin.Context) {
 		return
 	}
 
-	var hashedPassword string
-	err := h.conn.QueryRow(
-		context.Background(),
-		"SELECT password FROM users WHERE email = $1",
-		input.Email,
-	).Scan(&hashedPassword)
+	hashedPassword, err := h.userRepository.FindPasswordByEmail(context.Background(), input.Email)
 
 	if err == pgx.ErrNoRows {
 		ctx.JSON(401, gin.H{
