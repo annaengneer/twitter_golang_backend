@@ -12,7 +12,8 @@ import (
 func New(conn *pgx.Conn) *gin.Engine {
 	r := gin.Default()
 	userRepository := repository.NewUserRepository(conn)
-	authService := services.NewAuthService(userRepository)
+	activationMailer := services.NewSMTPActivationMailerFromEnv()
+	authService := services.NewAuthService(userRepository, activationMailer)
 	authHandler := handlers.NewAuthHandler(authService)
 
 	r.GET("/health_check", func(c *gin.Context) {
@@ -22,6 +23,7 @@ func New(conn *pgx.Conn) *gin.Engine {
 	})
 
 	r.POST("/signup", authHandler.Signup)
+	r.GET("/activate", authHandler.Activate)
 	r.POST("/login", authHandler.Login)
 
 	return r
