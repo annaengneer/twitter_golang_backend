@@ -7,14 +7,17 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5"
+	"github.com/redis/go-redis/v9"
 )
 
-func New(conn *pgx.Conn) *gin.Engine {
+func New(conn *pgx.Conn, redisClient *redis.Client) *gin.Engine {
 	r := gin.Default()
 	userRepository := repository.NewUserRepository(conn)
+	sessionRepository := repository.NewSessionRepository(redisClient)
 	activationMailer := services.NewSMTPActivationMailerFromEnv()
 	authService := services.NewAuthService(userRepository, activationMailer)
-	authHandler := handlers.NewAuthHandler(authService)
+	sessionService := services.NewSessionService(sessionRepository)
+	authHandler := handlers.NewAuthHandler(authService, sessionService)
 
 	r.GET("/health_check", func(c *gin.Context) {
 		c.JSON(200, gin.H{

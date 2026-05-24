@@ -10,6 +10,12 @@ type UserRepository struct {
 	conn *pgx.Conn
 }
 
+type LoginUser struct {
+	ID       int
+	Password string
+	IsActive bool
+}
+
 func NewUserRepository(conn *pgx.Conn) *UserRepository {
 	return &UserRepository{
 		conn: conn,
@@ -32,6 +38,16 @@ func (r *UserRepository) FindIsActiveByEmail(ctx context.Context, email string) 
 	var isActive bool
 	err := r.conn.QueryRow(ctx, "SELECT is_active FROM users WHERE email = $1", email).Scan(&isActive)
 	return isActive, err
+}
+
+func (r *UserRepository) FindLoginUserByEmail(ctx context.Context, email string) (LoginUser, error) {
+	var user LoginUser
+	err := r.conn.QueryRow(
+		ctx,
+		"SELECT id, password, is_active FROM users WHERE email = $1",
+		email,
+	).Scan(&user.ID, &user.Password, &user.IsActive)
+	return user, err
 }
 
 func (r *UserRepository) FindIDByActivationToken(ctx context.Context, activationToken string) (int, error) {

@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"errors"
+	"net/http"
 
 	"golang_twitter/internal/services"
 	"golang_twitter/internal/validation"
@@ -10,12 +11,14 @@ import (
 )
 
 type AuthHandler struct {
-	authService *services.AuthService
+	authService    *services.AuthService
+	sessionService *services.SessionService
 }
 
-func NewAuthHandler(authService *services.AuthService) *AuthHandler {
+func NewAuthHandler(authService *services.AuthService, sessionService *services.SessionService) *AuthHandler {
 	return &AuthHandler{
-		authService: authService,
+		authService:    authService,
+		sessionService: sessionService,
 	}
 }
 
@@ -127,7 +130,7 @@ func (h *AuthHandler) Login(ctx *gin.Context) {
 		return
 	}
 
-	err := h.authService.Login(ctx.Request.Context(), input.Email, input.Password)
+	userID, err := h.authService.Login(ctx.Request.Context(), input.Email, input.Password)
 
 	if errors.Is(err, services.ErrInvalidEmailOrPassword) {
 		ctx.JSON(401, gin.H{
@@ -137,8 +140,8 @@ func (h *AuthHandler) Login(ctx *gin.Context) {
 	}
 
 	if errors.Is(err, services.ErrUserNotActivated) {
-		ctx.JSON(403, gin.H{
-			"error": "user is not activated",
+		ctx.JSON(401, gin.H{
+			"error": "please activate your account before logging in",
 		})
 		return
 	}
@@ -149,6 +152,25 @@ func (h *AuthHandler) Login(ctx *gin.Context) {
 		})
 		return
 	}
+
+	sessionID, err := h.sessionService.Create(ctx.Request.Context(), userID)
+	if err != nil {
+		ctx.JSON(500, gin.H{
+			"error": "failed to create session",
+		})
+		return
+	}
+
+	ctx.SetSameSite(http.SameSiteLaxMode)
+	ctx.SetCookie(
+		"session_id",
+		sessionID,
+		h.sessionService.MaxAgeSeconds(),
+		"/",
+		"",
+		false,
+		true,
+	)
 
 	ctx.JSON(200, gin.H{
 		"message": "login successful",

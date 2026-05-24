@@ -10,11 +10,13 @@ services:
       - SMTP_PORT=1025
       - MAIL_FROM=no-reply@golang-twitter.local
       - APP_BASE_URL=http://localhost:8080
+      - REDIS_ADDR=redis:6379
     volumes:
       - .:/app
     depends_on:
       - db
       - mailcatcher
+      - redis
   db:
     image: postgres:14
     ports:
@@ -31,5 +33,9 @@ services:
     ports:
       - '1080:1080'
       - '1025:1025'
+  redis:
+    image: redis:7
+    ports:
+      - '6379:6379'
 volumes:
   postgres:
