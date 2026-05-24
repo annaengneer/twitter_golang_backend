@@ -28,12 +28,35 @@ func (r *UserRepository) FindPasswordByEmail(ctx context.Context, email string) 
 	return password, err
 }
 
-func (r *UserRepository) Create(ctx context.Context, email string, hashedPassword string) error {
+func (r *UserRepository) FindIsActiveByEmail(ctx context.Context, email string) (bool, error) {
+	var isActive bool
+	err := r.conn.QueryRow(ctx, "SELECT is_active FROM users WHERE email = $1", email).Scan(&isActive)
+	return isActive, err
+}
+
+func (r *UserRepository) FindIDByActivationToken(ctx context.Context, activationToken string) (int, error) {
+	var id int
+	err := r.conn.QueryRow(ctx, "SELECT id FROM users WHERE activation_token = $1", activationToken).Scan(&id)
+	return id, err
+}
+
+func (r *UserRepository) Create(ctx context.Context, email string, hashedPassword string, activationToken string) error {
 	_, err := r.conn.Exec(
 		ctx,
-		"INSERT INTO users (email, password) VALUES ($1, $2)",
+		"INSERT INTO users (email, password, is_active, activation_token) VALUES ($1, $2, $3, $4)",
 		email,
 		hashedPassword,
+		false,
+		activationToken,
+	)
+	return err
+}
+
+func (r *UserRepository) ActivateByToken(ctx context.Context, activationToken string) error {
+	_, err := r.conn.Exec(
+		ctx,
+		"UPDATE users SET is_active = true, activation_token = NULL WHERE activation_token = $1",
+		activationToken,
 	)
 	return err
 }

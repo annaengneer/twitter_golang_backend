@@ -3,5 +3,33 @@ services:
     build: .
     ports:
       - '8080:8080'
+    env_file:
+      - .env
+    environment:
+      - SMTP_HOST=mailcatcher
+      - SMTP_PORT=1025
+      - MAIL_FROM=no-reply@golang-twitter.local
+      - APP_BASE_URL=http://localhost:8080
     volumes:
       - .:/app
+    depends_on:
+      - db
+      - mailcatcher
+  db:
+    image: postgres:14
+    ports:
+      - '5432:5432'
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+      - ./db/schema:/docker-entrypoint-initdb.d
+  mailcatcher:
+    image: schickling/mailcatcher
+    ports:
+      - '1080:1080'
+      - '1025:1025'
+volumes:
+  postgres:

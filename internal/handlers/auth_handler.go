@@ -57,6 +57,13 @@ func (h *AuthHandler) Signup(ctx *gin.Context) {
 		return
 	}
 
+	if errors.Is(err, services.ErrActivationMailFailed) {
+		ctx.JSON(500, gin.H{
+			"error": "failed to send activation mail",
+		})
+		return
+	}
+
 	if err != nil {
 		ctx.JSON(500, gin.H{
 			"error": "failed to create user",
@@ -70,6 +77,30 @@ func (h *AuthHandler) Signup(ctx *gin.Context) {
 			"email":   input.Email,
 		},
 	)
+}
+
+func (h *AuthHandler) Activate(ctx *gin.Context) {
+	token := ctx.Query("token")
+
+	err := h.authService.Activate(ctx.Request.Context(), token)
+
+	if errors.Is(err, services.ErrInvalidActivationToken) {
+		ctx.JSON(400, gin.H{
+			"error": "invalid activation token",
+		})
+		return
+	}
+
+	if err != nil {
+		ctx.JSON(500, gin.H{
+			"error": "failed to activate user",
+		})
+		return
+	}
+
+	ctx.JSON(200, gin.H{
+		"message": "activation successful",
+	})
 }
 
 func (h *AuthHandler) Login(ctx *gin.Context) {
@@ -101,6 +132,13 @@ func (h *AuthHandler) Login(ctx *gin.Context) {
 	if errors.Is(err, services.ErrInvalidEmailOrPassword) {
 		ctx.JSON(401, gin.H{
 			"error": "invalid email or password",
+		})
+		return
+	}
+
+	if errors.Is(err, services.ErrUserNotActivated) {
+		ctx.JSON(403, gin.H{
+			"error": "user is not activated",
 		})
 		return
 	}
