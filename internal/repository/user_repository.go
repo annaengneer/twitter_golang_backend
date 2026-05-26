@@ -40,7 +40,7 @@ func (r *UserRepository) FindIsActiveByEmail(ctx context.Context, email string) 
 	return isActive, err
 }
 
-func (r *UserRepository) FindLoginUserByEmail(ctx context.Context, email string) (LoginUser, error) {
+func (r *UserRepository) FindUserByEmail(ctx context.Context, email string) (LoginUser, error) {
 	var user LoginUser
 	err := r.conn.QueryRow(
 		ctx,
