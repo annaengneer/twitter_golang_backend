@@ -91,32 +91,27 @@ func (s *AuthService) Activate(ctx context.Context, activationToken string) erro
 	return s.userRepository.ActivateByToken(ctx, activationToken)
 }
 
-func (s *AuthService) Login(ctx context.Context, email string, password string) error {
-	hashedPassword, err := s.userRepository.FindPasswordByEmail(ctx, email)
+func (s *AuthService) Login(ctx context.Context, email string, password string) (int, error) {
+	user, err := s.userRepository.FindLoginUserByEmail(ctx, email)
 
 	if err == pgx.ErrNoRows {
-		return ErrInvalidEmailOrPassword
+		return 0, ErrInvalidEmailOrPassword
 	}
 
 	if err != nil {
-		return err
+		return 0, err
 	}
 
 	if err := bcrypt.CompareHashAndPassword(
-		[]byte(hashedPassword),
+		[]byte(user.Password),
 		[]byte(password),
 	); err != nil {
-		return ErrInvalidEmailOrPassword
+		return 0, ErrInvalidEmailOrPassword
 	}
 
-	isActive, err := s.userRepository.FindIsActiveByEmail(ctx, email)
-	if err != nil {
-		return err
+	if !user.IsActive {
+		return 0, ErrUserNotActivated
 	}
 
-	if !isActive {
-		return ErrUserNotActivated
-	}
-
-	return nil
+	return user.ID, nil
 }
