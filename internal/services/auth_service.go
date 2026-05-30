@@ -92,7 +92,7 @@ func (s *AuthService) Activate(ctx context.Context, activationToken string) erro
 }
 
 func (s *AuthService) Login(ctx context.Context, email string, password string) (int, error) {
-	user, err := s.userRepository.FindLoginUserByEmail(ctx, email)
+	user, err := s.userRepository.FindUserByEmail(ctx, email)
 
 	if err == pgx.ErrNoRows {
 		return 0, ErrInvalidEmailOrPassword
