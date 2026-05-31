@@ -10,4 +10,7 @@ var (
 	ErrInvalidActivationToken = errors.New("invalid activation token")
 	ErrInvalidEmailOrPassword = errors.New("invalid email or password")
 	ErrUserNotActivated       = errors.New("user is not activated")
+	ErrInvalidSession         = errors.New("invalid session")
+	ErrTweetBodyRequired      = errors.New("tweet body is required")
+	ErrTweetBodyTooLong       = errors.New("tweet body must be at most 140 characters")
 )

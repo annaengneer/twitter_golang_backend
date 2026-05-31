@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"golang_twitter/internal/repository"
+
+	"github.com/redis/go-redis/v9"
 )
 
 const sessionTTL = 24 * time.Hour
@@ -32,6 +34,23 @@ func (s *SessionService) Create(ctx context.Context, userID int) (string, error)
 	}
 
 	return sessionID, nil
+}
+
+func (s *SessionService) FindUserID(ctx context.Context, sessionID string) (int, error) {
+	if sessionID == "" {
+		return 0, ErrInvalidSession
+	}
+
+	userID, err := s.sessionRepository.FindUserID(ctx, sessionID)
+	if err == redis.Nil {
+		return 0, ErrInvalidSession
+	}
+
+	if err != nil {
+		return 0, err
+	}
+
+	return userID, nil
 }
 
 func (s *SessionService) MaxAgeSeconds() int {

@@ -1,0 +1,6 @@
+CREATE TABLE tweets (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id),
+    body VARCHAR(140) NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
