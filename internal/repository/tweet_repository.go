@@ -16,6 +16,7 @@ type Tweet struct {
 	UserID    int       `json:"user_id"`
 	Body      string    `json:"body"`
 	CreatedAt time.Time `json:"created_at"`
+	LikeCount int       `json:"like_count"`
 }
 
 func NewTweetRepository(conn *pgx.Conn) *TweetRepository {
@@ -39,12 +40,14 @@ func (r *TweetRepository) FindByID(ctx context.Context, id int) (Tweet, error) {
 	err := r.conn.QueryRow(
 		ctx,
 		`
-		SELECT id, user_id, body, created_at
-		FROM tweets
-		WHERE id = $1
+		SELECT t.id, t.user_id, t.body, t.created_at, COUNT(l.id)
+		FROM tweets t
+		LEFT JOIN likes l ON l.tweet_id = t.id
+		WHERE t.id = $1
+		GROUP BY t.id, t.user_id, t.body, t.created_at
 		`,
 		id,
-	).Scan(&tweet.ID, &tweet.UserID, &tweet.Body, &tweet.CreatedAt)
+	).Scan(&tweet.ID, &tweet.UserID, &tweet.Body, &tweet.CreatedAt, &tweet.LikeCount)
 	return tweet, err
 }
 
@@ -52,9 +55,11 @@ func (r *TweetRepository) List(ctx context.Context, limit int, offset int) ([]Tw
 	rows, err := r.conn.Query(
 		ctx,
 		`
-		SELECT id, user_id, body, created_at
-		FROM tweets
-		ORDER BY created_at DESC, id DESC
+		SELECT t.id, t.user_id, t.body, t.created_at, COUNT(l.id)
+		FROM tweets t
+		LEFT JOIN likes l ON l.tweet_id = t.id
+		GROUP BY t.id, t.user_id, t.body, t.created_at
+		ORDER BY t.created_at DESC, t.id DESC
 		LIMIT $1 OFFSET $2
 		`,
 		limit,
@@ -68,7 +73,7 @@ func (r *TweetRepository) List(ctx context.Context, limit int, offset int) ([]Tw
 	tweets := make([]Tweet, 0)
 	for rows.Next() {
 		var tweet Tweet
-		if err := rows.Scan(&tweet.ID, &tweet.UserID, &tweet.Body, &tweet.CreatedAt); err != nil {
+		if err := rows.Scan(&tweet.ID, &tweet.UserID, &tweet.Body, &tweet.CreatedAt, &tweet.LikeCount); err != nil {
 			return nil, err
 		}
 
