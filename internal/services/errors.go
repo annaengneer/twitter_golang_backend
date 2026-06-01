@@ -14,4 +14,6 @@ var (
 	ErrTweetBodyRequired      = errors.New("tweet body is required")
 	ErrTweetBodyTooLong       = errors.New("tweet body must be at most 140 characters")
 	ErrInvalidPagination      = errors.New("invalid pagination")
+	ErrInvalidTweetID         = errors.New("invalid tweet id")
+	ErrTweetNotFound          = errors.New("tweet not found")
 )

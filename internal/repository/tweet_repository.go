@@ -34,6 +34,20 @@ func (r *TweetRepository) Create(ctx context.Context, userID int, body string) e
 	return err
 }
 
+func (r *TweetRepository) FindByID(ctx context.Context, id int) (Tweet, error) {
+	var tweet Tweet
+	err := r.conn.QueryRow(
+		ctx,
+		`
+		SELECT id, user_id, body, created_at
+		FROM tweets
+		WHERE id = $1
+		`,
+		id,
+	).Scan(&tweet.ID, &tweet.UserID, &tweet.Body, &tweet.CreatedAt)
+	return tweet, err
+}
+
 func (r *TweetRepository) List(ctx context.Context, limit int, offset int) ([]Tweet, error) {
 	rows, err := r.conn.Query(
 		ctx,

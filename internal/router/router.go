@@ -33,6 +33,7 @@ func New(conn *pgx.Conn, redisClient *redis.Client) *gin.Engine {
 	r.POST("/login", authHandler.Login)
 	r.POST("/tweets", tweetHandler.Create)
 	r.GET("/tweets", tweetHandler.List)
+	r.GET("/tweets/:id", tweetHandler.Show)
 
 	return r
 }

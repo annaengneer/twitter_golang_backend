@@ -6,6 +6,8 @@ import (
 	"unicode/utf8"
 
 	"golang_twitter/internal/repository"
+
+	"github.com/jackc/pgx/v5"
 )
 
 const maxTweetBodyLength = 140
@@ -51,6 +53,23 @@ func (s *TweetService) Create(ctx context.Context, userID int, body string) (str
 	}
 
 	return body, nil
+}
+
+func (s *TweetService) FindByID(ctx context.Context, id int) (repository.Tweet, error) {
+	if id <= 0 {
+		return repository.Tweet{}, ErrInvalidTweetID
+	}
+
+	tweet, err := s.tweetRepository.FindByID(ctx, id)
+	if err == pgx.ErrNoRows {
+		return repository.Tweet{}, ErrTweetNotFound
+	}
+
+	if err != nil {
+		return repository.Tweet{}, err
+	}
+
+	return tweet, nil
 }
 
 func (s *TweetService) List(ctx context.Context, page int, limit int) (TweetListResult, error) {
