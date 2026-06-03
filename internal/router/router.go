@@ -19,8 +19,10 @@ func New(conn *pgx.Conn, redisClient *redis.Client) *gin.Engine {
 	authService := services.NewAuthService(userRepository, activationMailer)
 	sessionService := services.NewSessionService(sessionRepository)
 	tweetService := services.NewTweetService(tweetRepository)
+	userService := services.NewUserService(userRepository)
 	authHandler := handlers.NewAuthHandler(authService, sessionService)
 	tweetHandler := handlers.NewTweetHandler(sessionService, tweetService)
+	userHandler := handlers.NewUserHandler(userService)
 
 	r.GET("/health_check", func(c *gin.Context) {
 		c.JSON(200, gin.H{
@@ -34,6 +36,7 @@ func New(conn *pgx.Conn, redisClient *redis.Client) *gin.Engine {
 	r.POST("/tweets", tweetHandler.Create)
 	r.GET("/tweets", tweetHandler.List)
 	r.GET("/tweets/:id", tweetHandler.Show)
+	r.GET("/users/:id", userHandler.Show)
 
 	return r
 }

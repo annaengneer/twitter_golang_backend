@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -14,6 +15,13 @@ type LoginUser struct {
 	ID       int
 	Password string
 	IsActive bool
+}
+
+type User struct {
+	ID        int       `json:"id"`
+	Email     string    `json:"email"`
+	IsActive  bool      `json:"is_active"`
+	CreatedAt time.Time `json:"created_at"`
 }
 
 func NewUserRepository(conn *pgx.Conn) *UserRepository {
@@ -47,6 +55,16 @@ func (r *UserRepository) FindUserByEmail(ctx context.Context, email string) (Log
 		"SELECT id, password, is_active FROM users WHERE email = $1",
 		email,
 	).Scan(&user.ID, &user.Password, &user.IsActive)
+	return user, err
+}
+
+func (r *UserRepository) FindByID(ctx context.Context, id int) (User, error) {
+	var user User
+	err := r.conn.QueryRow(
+		ctx,
+		"SELECT id, email, is_active, created_at FROM users WHERE id = $1",
+		id,
+	).Scan(&user.ID, &user.Email, &user.IsActive, &user.CreatedAt)
 	return user, err
 }
 
