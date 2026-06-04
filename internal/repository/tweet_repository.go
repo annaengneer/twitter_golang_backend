@@ -12,11 +12,12 @@ type TweetRepository struct {
 }
 
 type Tweet struct {
-	ID        int       `json:"id"`
-	UserID    int       `json:"user_id"`
-	Body      string    `json:"body"`
-	CreatedAt time.Time `json:"created_at"`
-	LikeCount int       `json:"like_count"`
+	ID           int       `json:"id"`
+	UserID       int       `json:"user_id"`
+	Body         string    `json:"body"`
+	CreatedAt    time.Time `json:"created_at"`
+	LikeCount    int       `json:"like_count"`
+	RetweetCount int       `json:"retweet_count"`
 }
 
 func NewTweetRepository(conn *pgx.Conn) *TweetRepository {
@@ -40,14 +41,28 @@ func (r *TweetRepository) FindByID(ctx context.Context, id int) (Tweet, error) {
 	err := r.conn.QueryRow(
 		ctx,
 		`
-		SELECT t.id, t.user_id, t.body, t.created_at, COUNT(l.id)
+		SELECT
+			t.id,
+			t.user_id,
+			t.body,
+			t.created_at,
+			COALESCE(l.like_count, 0),
+			COALESCE(r.retweet_count, 0)
 		FROM tweets t
-		LEFT JOIN likes l ON l.tweet_id = t.id
+		LEFT JOIN (
+			SELECT tweet_id, COUNT(*) AS like_count
+			FROM likes
+			GROUP BY tweet_id
+		) l ON l.tweet_id = t.id
+		LEFT JOIN (
+			SELECT tweet_id, COUNT(*) AS retweet_count
+			FROM retweets
+			GROUP BY tweet_id
+		) r ON r.tweet_id = t.id
 		WHERE t.id = $1
-		GROUP BY t.id, t.user_id, t.body, t.created_at
 		`,
 		id,
-	).Scan(&tweet.ID, &tweet.UserID, &tweet.Body, &tweet.CreatedAt, &tweet.LikeCount)
+	).Scan(&tweet.ID, &tweet.UserID, &tweet.Body, &tweet.CreatedAt, &tweet.LikeCount, &tweet.RetweetCount)
 	return tweet, err
 }
 
@@ -55,10 +70,24 @@ func (r *TweetRepository) List(ctx context.Context, limit int, offset int) ([]Tw
 	rows, err := r.conn.Query(
 		ctx,
 		`
-		SELECT t.id, t.user_id, t.body, t.created_at, COUNT(l.id)
+		SELECT
+			t.id,
+			t.user_id,
+			t.body,
+			t.created_at,
+			COALESCE(l.like_count, 0),
+			COALESCE(r.retweet_count, 0)
 		FROM tweets t
-		LEFT JOIN likes l ON l.tweet_id = t.id
-		GROUP BY t.id, t.user_id, t.body, t.created_at
+		LEFT JOIN (
+			SELECT tweet_id, COUNT(*) AS like_count
+			FROM likes
+			GROUP BY tweet_id
+		) l ON l.tweet_id = t.id
+		LEFT JOIN (
+			SELECT tweet_id, COUNT(*) AS retweet_count
+			FROM retweets
+			GROUP BY tweet_id
+		) r ON r.tweet_id = t.id
 		ORDER BY t.created_at DESC, t.id DESC
 		LIMIT $1 OFFSET $2
 		`,
@@ -73,7 +102,7 @@ func (r *TweetRepository) List(ctx context.Context, limit int, offset int) ([]Tw
 	tweets := make([]Tweet, 0)
 	for rows.Next() {
 		var tweet Tweet
-		if err := rows.Scan(&tweet.ID, &tweet.UserID, &tweet.Body, &tweet.CreatedAt, &tweet.LikeCount); err != nil {
+		if err := rows.Scan(&tweet.ID, &tweet.UserID, &tweet.Body, &tweet.CreatedAt, &tweet.LikeCount, &tweet.RetweetCount); err != nil {
 			return nil, err
 		}
 
