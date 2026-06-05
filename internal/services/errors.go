@@ -18,4 +18,5 @@ var (
 	ErrTweetNotFound          = errors.New("tweet not found")
 	ErrInvalidUserID          = errors.New("invalid user id")
 	ErrUserNotFound           = errors.New("user not found")
+	ErrCannotFollowSelf       = errors.New("cannot follow yourself")
 )
