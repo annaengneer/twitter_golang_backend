@@ -16,15 +16,18 @@ func New(conn *pgx.Conn, redisClient *redis.Client) *gin.Engine {
 	sessionRepository := repository.NewSessionRepository(redisClient)
 	tweetRepository := repository.NewTweetRepository(conn)
 	likeRepository := repository.NewLikeRepository(conn)
+	retweetRepository := repository.NewRetweetRepository(conn)
 	activationMailer := services.NewSMTPActivationMailerFromEnv()
 	authService := services.NewAuthService(userRepository, activationMailer)
 	sessionService := services.NewSessionService(sessionRepository)
 	tweetService := services.NewTweetService(tweetRepository)
 	likeService := services.NewLikeService(likeRepository, tweetRepository)
+	retweetService := services.NewRetweetService(retweetRepository, tweetRepository, userRepository)
 	userService := services.NewUserService(userRepository)
 	authHandler := handlers.NewAuthHandler(authService, sessionService)
 	tweetHandler := handlers.NewTweetHandler(sessionService, tweetService)
 	likeHandler := handlers.NewLikeHandler(sessionService, likeService)
+	retweetHandler := handlers.NewRetweetHandler(sessionService, retweetService)
 	userHandler := handlers.NewUserHandler(userService)
 
 	r.GET("/health_check", func(c *gin.Context) {
@@ -41,7 +44,10 @@ func New(conn *pgx.Conn, redisClient *redis.Client) *gin.Engine {
 	r.GET("/tweets/:id", tweetHandler.Show)
 	r.POST("/tweets/:id/like", likeHandler.Like)
 	r.DELETE("/tweets/:id/like", likeHandler.Unlike)
+	r.POST("/tweets/:id/retweet", retweetHandler.Retweet)
+	r.DELETE("/tweets/:id/retweet", retweetHandler.Unretweet)
 	r.GET("/users/:id", userHandler.Show)
+	r.GET("/users/:id/retweets", retweetHandler.ListByUser)
 
 	return r
 }
