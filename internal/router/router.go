@@ -18,6 +18,7 @@ func New(conn *pgx.Conn, redisClient *redis.Client) *gin.Engine {
 	likeRepository := repository.NewLikeRepository(conn)
 	retweetRepository := repository.NewRetweetRepository(conn)
 	followRepository := repository.NewFollowRepository(conn)
+	bookmarkRepository := repository.NewBookmarkRepository(conn)
 	activationMailer := services.NewSMTPActivationMailerFromEnv()
 	authService := services.NewAuthService(userRepository, activationMailer)
 	sessionService := services.NewSessionService(sessionRepository)
@@ -25,12 +26,14 @@ func New(conn *pgx.Conn, redisClient *redis.Client) *gin.Engine {
 	likeService := services.NewLikeService(likeRepository, tweetRepository)
 	retweetService := services.NewRetweetService(retweetRepository, tweetRepository, userRepository)
 	followService := services.NewFollowService(followRepository, userRepository)
+	bookmarkService := services.NewBookmarkService(bookmarkRepository, tweetRepository)
 	userService := services.NewUserService(userRepository)
 	authHandler := handlers.NewAuthHandler(authService, sessionService)
 	tweetHandler := handlers.NewTweetHandler(sessionService, tweetService)
 	likeHandler := handlers.NewLikeHandler(sessionService, likeService)
 	retweetHandler := handlers.NewRetweetHandler(sessionService, retweetService)
 	followHandler := handlers.NewFollowHandler(sessionService, followService)
+	bookmarkHandler := handlers.NewBookmarkHandler(sessionService, bookmarkService)
 	userHandler := handlers.NewUserHandler(userService)
 
 	r.GET("/health_check", func(c *gin.Context) {
@@ -49,12 +52,15 @@ func New(conn *pgx.Conn, redisClient *redis.Client) *gin.Engine {
 	r.DELETE("/tweets/:id/like", likeHandler.Unlike)
 	r.POST("/tweets/:id/retweet", retweetHandler.Retweet)
 	r.DELETE("/tweets/:id/retweet", retweetHandler.Unretweet)
+	r.POST("/tweets/:id/bookmark", bookmarkHandler.Bookmark)
+	r.DELETE("/tweets/:id/bookmark", bookmarkHandler.Unbookmark)
 	r.GET("/users/:id", userHandler.Show)
 	r.GET("/users/:id/retweets", retweetHandler.ListByUser)
 	r.POST("/users/:id/follow", followHandler.Follow)
 	r.DELETE("/users/:id/follow", followHandler.Unfollow)
 	r.GET("/users/:id/following", followHandler.ListFollowing)
 	r.GET("/users/:id/followers", followHandler.ListFollowers)
+	r.GET("/bookmarks", bookmarkHandler.List)
 
 	return r
 }
