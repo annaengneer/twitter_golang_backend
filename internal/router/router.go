@@ -19,6 +19,7 @@ func New(conn *pgx.Conn, redisClient *redis.Client) *gin.Engine {
 	retweetRepository := repository.NewRetweetRepository(conn)
 	followRepository := repository.NewFollowRepository(conn)
 	bookmarkRepository := repository.NewBookmarkRepository(conn)
+	messageRepository := repository.NewMessageRepository(conn)
 	activationMailer := services.NewSMTPActivationMailerFromEnv()
 	authService := services.NewAuthService(userRepository, activationMailer)
 	sessionService := services.NewSessionService(sessionRepository)
@@ -27,6 +28,7 @@ func New(conn *pgx.Conn, redisClient *redis.Client) *gin.Engine {
 	retweetService := services.NewRetweetService(retweetRepository, tweetRepository, userRepository)
 	followService := services.NewFollowService(followRepository, userRepository)
 	bookmarkService := services.NewBookmarkService(bookmarkRepository, tweetRepository)
+	messageService := services.NewMessageService(messageRepository, userRepository)
 	userService := services.NewUserService(userRepository)
 	authHandler := handlers.NewAuthHandler(authService, sessionService)
 	tweetHandler := handlers.NewTweetHandler(sessionService, tweetService)
@@ -34,6 +36,7 @@ func New(conn *pgx.Conn, redisClient *redis.Client) *gin.Engine {
 	retweetHandler := handlers.NewRetweetHandler(sessionService, retweetService)
 	followHandler := handlers.NewFollowHandler(sessionService, followService)
 	bookmarkHandler := handlers.NewBookmarkHandler(sessionService, bookmarkService)
+	messageHandler := handlers.NewMessageHandler(sessionService, messageService)
 	userHandler := handlers.NewUserHandler(userService)
 
 	r.GET("/health_check", func(c *gin.Context) {
@@ -61,6 +64,10 @@ func New(conn *pgx.Conn, redisClient *redis.Client) *gin.Engine {
 	r.GET("/users/:id/following", followHandler.ListFollowing)
 	r.GET("/users/:id/followers", followHandler.ListFollowers)
 	r.GET("/bookmarks", bookmarkHandler.List)
+	r.POST("/groups", messageHandler.CreateGroup)
+	r.GET("/groups", messageHandler.ListGroups)
+	r.POST("/groups/:id/messages", messageHandler.CreateMessage)
+	r.GET("/groups/:id/messages", messageHandler.ListMessages)
 
 	return r
 }
