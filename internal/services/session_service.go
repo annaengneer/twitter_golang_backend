@@ -53,6 +53,14 @@ func (s *SessionService) FindUserID(ctx context.Context, sessionID string) (int,
 	return userID, nil
 }
 
+func (s *SessionService) Delete(ctx context.Context, sessionID string) error {
+	if sessionID == "" {
+		return ErrInvalidSession
+	}
+
+	return s.sessionRepository.Delete(ctx, sessionID)
+}
+
 func (s *SessionService) MaxAgeSeconds() int {
 	return int(sessionTTL.Seconds())
 }

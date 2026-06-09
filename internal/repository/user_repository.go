@@ -94,3 +94,12 @@ func (r *UserRepository) ActivateByToken(ctx context.Context, activationToken st
 	)
 	return err
 }
+
+func (r *UserRepository) DeactivateByID(ctx context.Context, id int) error {
+	_, err := r.conn.Exec(
+		ctx,
+		"UPDATE users SET is_active = false WHERE id = $1",
+		id,
+	)
+	return err
+}

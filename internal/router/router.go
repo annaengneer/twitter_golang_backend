@@ -37,7 +37,7 @@ func New(conn *pgx.Conn, redisClient *redis.Client) *gin.Engine {
 	followHandler := handlers.NewFollowHandler(sessionService, followService)
 	bookmarkHandler := handlers.NewBookmarkHandler(sessionService, bookmarkService)
 	messageHandler := handlers.NewMessageHandler(sessionService, messageService)
-	userHandler := handlers.NewUserHandler(userService)
+	userHandler := handlers.NewUserHandler(userService, sessionService)
 
 	r.GET("/health_check", func(c *gin.Context) {
 		c.JSON(200, gin.H{
@@ -58,6 +58,7 @@ func New(conn *pgx.Conn, redisClient *redis.Client) *gin.Engine {
 	r.POST("/tweets/:id/bookmark", bookmarkHandler.Bookmark)
 	r.DELETE("/tweets/:id/bookmark", bookmarkHandler.Unbookmark)
 	r.GET("/users/:id", userHandler.Show)
+	r.DELETE("/users/me", userHandler.Withdraw)
 	r.GET("/users/:id/retweets", retweetHandler.ListByUser)
 	r.POST("/users/:id/follow", followHandler.Follow)
 	r.DELETE("/users/:id/follow", followHandler.Unfollow)
