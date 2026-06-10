@@ -13,3 +13,12 @@ type LoginInput struct {
 type TweetInput struct {
 	Body string `json:"body"`
 }
+
+type MessageGroupInput struct {
+	Name      string `json:"name"`
+	MemberIDs []int  `json:"member_ids"`
+}
+
+type MessageInput struct {
+	Body string `json:"body"`
+}
