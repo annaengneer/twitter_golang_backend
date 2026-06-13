@@ -34,3 +34,15 @@ func (s *UserService) FindByID(ctx context.Context, id int) (repository.User, er
 
 	return user, nil
 }
+
+func (s *UserService) Withdraw(ctx context.Context, id int) error {
+	if id <= 0 {
+		return ErrInvalidUserID
+	}
+
+	if _, err := s.FindByID(ctx, id); err != nil {
+		return err
+	}
+
+	return s.userRepository.DeactivateByID(ctx, id)
+}

@@ -35,3 +35,7 @@ func (r *SessionRepository) FindUserID(ctx context.Context, sessionID string) (i
 
 	return userID, nil
 }
+
+func (r *SessionRepository) Delete(ctx context.Context, sessionID string) error {
+	return r.client.Del(ctx, sessionID).Err()
+}
